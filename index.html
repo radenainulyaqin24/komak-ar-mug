@@ -2,10 +2,12 @@
 <html lang="id">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
     <title>Komak AR — Uji Coba Mug Pernikahan</title>
 
-    <!-- A-Frame & MindAR Image Tracking (Web AR tanpa aplikasi) -->
     <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 
@@ -17,7 +19,9 @@
         --ink: #2b2623;
       }
 
-      * {
+      *,
+      *::before,
+      *::after {
         box-sizing: border-box;
       }
 
@@ -32,7 +36,6 @@
         font-family: system-ui, -apple-system, sans-serif;
       }
 
-      /* Overlay UI minimalis agar tidak mengganggu kamera AR */
       #hud {
         position: fixed;
         inset: 0;
@@ -40,8 +43,15 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        padding: 16px;
-        z-index: 10;
+        padding: 14px 14px max(14px, env(safe-area-inset-bottom));
+        z-index: 20;
+      }
+
+      .top-bar {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
       }
 
       .badge {
@@ -55,12 +65,21 @@
         letter-spacing: 0.04em;
       }
 
+      #status-text {
+        font-size: 12px;
+        background: rgba(43, 38, 35, 0.78);
+        color: var(--bg-cream);
+        padding: 5px 12px;
+        border-radius: 999px;
+        text-align: center;
+      }
+
       .controls {
         align-self: center;
         pointer-events: auto;
         display: flex;
         gap: 10px;
-        background: rgba(250, 246, 240, 0.94);
+        background: rgba(250, 246, 240, 0.95);
         border: 1px solid var(--accent-terracotta);
         border-radius: 999px;
         padding: 8px 14px;
@@ -80,22 +99,15 @@
       button.secondary {
         background: var(--accent-sage);
       }
-
-      #status-text {
-        align-self: center;
-        font-size: 12px;
-        background: rgba(43, 38, 35, 0.72);
-        color: var(--bg-cream);
-        padding: 4px 10px;
-        border-radius: 8px;
-      }
     </style>
   </head>
 
   <body>
     <div id="hud">
-      <div class="badge">KOMAK AR · MUG TEST</div>
-      <div id="status-text">Arahkan kamera ke ilustrasi depan mug</div>
+      <div class="top-bar">
+        <div class="badge">KOMAK AR · MUG TEST</div>
+        <div id="status-text">Arahkan kamera ke ilustrasi depan mug</div>
+      </div>
       <div class="controls">
         <button id="btn-audio" type="button">Putar Ucapan</button>
         <button id="btn-replay" class="secondary" type="button">Ulangi</button>
@@ -121,20 +133,15 @@
           webkit-playsinline
           crossorigin="anonymous"
         ></video>
-        <!-- Aktifkan kembali 3 tag di bawah bila file aslinya sudah tersedia di folder -->
-        <!-- <img id="sticker-base" src="./overlays/sticker.png" crossorigin="anonymous" /> -->
-        <!-- <video id="fx-video" src="./overlays/fx-additive.mp4" preload="auto" loop muted playsinline webkit-playsinline crossorigin="anonymous"></video> -->
-        <!-- <audio id="greeting-audio" src="./audio/greeting-01.mp3" preload="auto"></audio> -->
       </a-assets>
 
       <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
       <a-entity id="mug-target" mindar-image-target="targetIndex: 0">
-        <!-- Gelembung komik / callout di samping-atas mug -->
-        <a-entity id="comic-callout-group" position="0.92 0.42 0.08" visible="false">
+        <a-entity id="comic-callout-group" position="0 0.68 0.08" visible="false">
           <a-plane
-            width="0.95"
-            height="0.38"
+            width="1.05"
+            height="0.34"
             color="#faf6f0"
             material="opacity: 0.95; transparent: true;"
           ></a-plane>
@@ -148,13 +155,13 @@
           ></a-text>
         </a-entity>
 
-        <!-- Bingkai mini video/animasi terpisah di sisi kiri -->
         <a-plane
           id="side-video-plane"
           src="#anim-video"
-          position="-0.95 0.05 0.06"
-          width="0.65"
-          height="0.65"
+          material="shader: flat; side: double;"
+          position="0 0 0.06"
+          width="1"
+          height="0.5625"
           visible="false"
         ></a-plane>
       </a-entity>
