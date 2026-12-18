@@ -47,6 +47,14 @@ function setScale(el, arr) {
   el.setAttribute('scale', `${arr[0]} ${arr[1]} ${arr[2]}`);
 }
 
+function refreshVideoTexture(planeEl) {
+  const mesh = planeEl?.getObject3D('mesh');
+  const map = mesh?.material?.map;
+  if (map) {
+    map.needsUpdate = true;
+  }
+}
+
 async function loadConfig() {
   const res = await fetch(CONFIG_URL, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Gagal memuat ${CONFIG_URL}`);
@@ -74,22 +82,33 @@ function initEngine(config) {
     btnAudio.textContent = 'Timer Cue Saja';
   }
 
-  // Terapkan konfigurasi awal dari scene.json
-  setVec3(stickerPlane, config.sticker?.position);
-  setScale(stickerPlane, config.sticker?.scale);
-  stickerPlane?.setAttribute('visible', Boolean(config.sticker?.visible));
+  // Terapkan konfigurasi awal dari scene.json (dengan guard agar tidak menimpa default jika kosong)
+  if (config.sticker) {
+    setVec3(stickerPlane, config.sticker.position);
+    setScale(stickerPlane, config.sticker.scale);
+    stickerPlane?.setAttribute('visible', Boolean(config.sticker.visible));
+  }
 
   const fxVisible = Boolean(config.fx?.visible && fxPlane && fxVideo);
-  setVec3(fxPlane, config.fx?.position);
-  setScale(fxPlane, config.fx?.scale);
-  fxPlane?.setAttribute('visible', fxVisible);
+  if (config.fx) {
+    setVec3(fxPlane, config.fx.position);
+    setScale(fxPlane, config.fx.scale);
+    fxPlane?.setAttribute('visible', fxVisible);
+  }
 
-  setVec3(sideVideoPlane, config.sideVideo?.position);
-  setScale(sideVideoPlane, config.sideVideo?.scale);
-  sideVideoPlane?.setAttribute('visible', Boolean(config.sideVideo?.visible));
+  const sideVideoVisible = config.sideVideo?.visible !== undefined
+    ? Boolean(config.sideVideo.visible)
+    : true;
+  if (config.sideVideo) {
+    setVec3(sideVideoPlane, config.sideVideo.position);
+    setScale(sideVideoPlane, config.sideVideo.scale);
+  }
+  sideVideoPlane?.setAttribute('visible', false);
 
-  setVec3(calloutGroup, config.comicCallout?.position);
-  setScale(calloutGroup, config.comicCallout?.scale);
+  if (config.comicCallout) {
+    setVec3(calloutGroup, config.comicCallout.position);
+    setScale(calloutGroup, config.comicCallout.scale);
+  }
 
   const palette = config.comicCallout?.palette;
   if (palette?.bg && calloutBg) calloutBg.setAttribute('color', palette.bg);
@@ -104,6 +123,9 @@ function initEngine(config) {
   };
   fxPlane?.addEventListener('object3dset', applyFxMaterial);
   sceneEl?.addEventListener('loaded', applyFxMaterial);
+
+  animVideo?.addEventListener('playing', () => refreshVideoTexture(sideVideoPlane));
+  animVideo?.addEventListener('loadeddata', () => refreshVideoTexture(sideVideoPlane));
 
   let isTracking = false;
   let fallbackTimer = null;
@@ -145,13 +167,29 @@ function initEngine(config) {
   };
 
   const playMedia = async (withAudio) => {
-    try {
-      await animVideo?.play();
-    } catch (_) {}
-    if (fxVisible) {
+    let videoStarted = false;
+    if (animVideo) {
+      animVideo.muted = true;
+      animVideo.playsInline = true;
       try {
-        await fxVideo?.play();
+        await animVideo.play();
+        videoStarted = true;
+        refreshVideoTexture(sideVideoPlane);
+      } catch (err) {
+        console.warn('animVideo.play() gagal:', err);
+      }
+    }
+
+    if (fxVisible && fxVideo) {
+      try {
+        await fxVideo.play();
       } catch (_) {}
+    }
+
+    if (statusEl && isTracking) {
+      statusEl.textContent = videoStarted
+        ? 'Mug terdeteksi — video AR aktif'
+        : 'Ketuk tombol Ulangi / Timer Cue Saja untuk memutar video';
     }
 
     if (withAudio && hasAudio && audioEl) {
@@ -178,9 +216,9 @@ function initEngine(config) {
 
   targetEl?.addEventListener('targetFound', () => {
     isTracking = true;
-    if (statusEl) statusEl.textContent = 'Mug terdeteksi — menampilkan AR';
+    if (statusEl) statusEl.textContent = 'Mug terdeteksi — memuat video AR';
     calloutGroup?.setAttribute('visible', true);
-    sideVideoPlane?.setAttribute('visible', Boolean(config.sideVideo?.visible));
+    sideVideoPlane?.setAttribute('visible', sideVideoVisible);
     updateCalloutByTime(audioEl?.currentTime || fallbackElapsed);
     playMedia(false);
   });
@@ -194,8 +232,9 @@ function initEngine(config) {
   });
 
   btnAudio?.addEventListener('click', async () => {
+    sideVideoPlane?.setAttribute('visible', sideVideoVisible);
     if (!hasAudio || !audioEl) {
-      startFallbackClock();
+      await playMedia(false);
       return;
     }
     if (audioEl.paused) {
@@ -208,6 +247,9 @@ function initEngine(config) {
   });
 
   btnReplay?.addEventListener('click', async () => {
+    isTracking = true;
+    calloutGroup?.setAttribute('visible', true);
+    sideVideoPlane?.setAttribute('visible', sideVideoVisible);
     fallbackElapsed = 0;
     if (animVideo) animVideo.currentTime = 0;
     if (fxVideo) fxVideo.currentTime = 0;
