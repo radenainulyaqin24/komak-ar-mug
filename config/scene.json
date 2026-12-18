@@ -17,13 +17,13 @@
     "visible": false
   },
   "sideVideo": {
-    "position": [-0.95, 0.05, 0.06],
-    "scale": [0.65, 0.65, 1],
+    "position": [0, -0.05, 0.06],
+    "scale": [0.9, 0.9, 1],
     "visible": true
   },
   "comicCallout": {
-    "position": [0.92, 0.42, 0.08],
-    "scale": [1, 1, 1],
+    "position": [0, 0.62, 0.08],
+    "scale": [0.9, 0.9, 1],
     "palette": {
       "bg": "#faf6f0",
       "border": "#d9a792",
